@@ -1,0 +1,359 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+<meta name="theme-color" content="#8b1a1a" />
+<meta name="apple-mobile-web-app-capable" content="yes" />
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+<meta name="apple-mobile-web-app-title" content="Pochemythodex" />
+<meta name="description" content="Encyclopédie des créatures mythologiques" />
+<link rel="manifest" href="manifest.json" />
+<link rel="apple-touch-icon" href="icon-192.png" />
+<title>Pochemythodex</title>
+<style>
+@import url('https://fonts.googleapis.com/css2?family=Cinzel:wght@400;700&family=Crimson+Pro:ital,wght@0,400;0,600;1,400&display=swap');
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0;}
+:root{
+  --ink:#1a1208;--parchment:#f5edd6;--parchment2:#ede0bc;
+  --accent:#8b1a1a;--accent2:#c4901a;--border:#a0835a;--muted:#6b5637;
+  --unknown:#c8bfa8;--unknown-bg:#e8e0cc;
+  --disc-bg:#f5edd6;--disc-border:#a0835a;
+  --poss-bg:#e8f0d8;--poss-border:#6a9040;--poss-num:#3a6010;
+  --safe-top: env(safe-area-inset-top, 0px);
+  --safe-bottom: env(safe-area-inset-bottom, 0px);
+}
+html,body{height:100%;overflow:hidden;}
+body{
+  background:#2a1f0e;
+  font-family:'Crimson Pro',serif;
+  color:var(--ink);
+  display:flex;flex-direction:column;
+}
+#app{
+  flex:1;overflow-y:auto;-webkit-overflow-scrolling:touch;
+  padding: calc(var(--safe-top) + 1.2rem) 1rem calc(var(--safe-bottom) + 1.5rem);
+  max-width:720px;margin:0 auto;width:100%;
+}
+
+.title-block{text-align:center;margin-bottom:1.5rem;}
+.title-block h1{font-family:'Cinzel',serif;font-size:2.4rem;font-weight:700;color:var(--accent2);letter-spacing:0.08em;text-shadow:2px 2px 0 #4a2800;}
+.title-block .subtitle{font-size:0.95rem;color:#d4b87a;font-style:italic;margin-top:5px;}
+
+.search-wrap{position:relative;margin-bottom:1.1rem;}
+.search-wrap input{
+  width:100%;padding:0.75rem 1rem 0.75rem 2.9rem;
+  font-family:'Crimson Pro',serif;font-size:1.1rem;color:var(--ink);
+  background:#fffdf5;border:2px solid var(--border);border-radius:8px;
+  outline:none;transition:border-color 0.2s;
+  -webkit-appearance:none;
+}
+.search-wrap input:focus{border-color:var(--accent);}
+.search-wrap input::placeholder{color:#b09a76;}
+.search-icon{position:absolute;left:0.9rem;top:50%;transform:translateY(-50%);width:17px;height:17px;color:var(--muted);pointer-events:none;}
+
+.notif{padding:0.65rem 1rem;border-radius:7px;margin-bottom:1rem;display:none;font-family:'Cinzel',serif;font-size:0.82rem;letter-spacing:0.03em;}
+.notif.found{background:#e8f5e0;border:1.5px solid #7ab85a;color:#2a5a10;}
+.notif.notfound{background:#f5e8e0;border:1.5px solid #b87a5a;color:#5a2a10;}
+.notif.visible{display:block;}
+
+.counter{font-family:'Cinzel',serif;font-size:0.78rem;color:#d4b87a;text-align:center;margin-bottom:0.6rem;letter-spacing:0.05em;}
+.legend{display:flex;gap:14px;margin-bottom:1rem;justify-content:center;flex-wrap:wrap;}
+.legend-item{display:flex;align-items:center;gap:6px;font-family:'Cinzel',serif;font-size:0.7rem;color:#d4b87a;}
+.legend-dot{width:12px;height:12px;border-radius:3px;border:1.5px solid;}
+.legend-dot.unknown{background:var(--unknown-bg);border-color:var(--unknown);}
+.legend-dot.discovered{background:var(--disc-bg);border-color:var(--disc-border);}
+.legend-dot.possessed{background:var(--poss-bg);border-color:var(--poss-border);}
+
+.dex-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(90px,1fr));gap:9px;margin-bottom:1.5rem;}
+
+.dex-slot{border-radius:9px;overflow:hidden;transition:transform 0.15s;}
+.dex-slot.unknown{background:var(--unknown-bg);border:1.5px solid var(--unknown);}
+.dex-slot.discovered{background:var(--disc-bg);border:1.5px solid var(--disc-border);cursor:pointer;}
+.dex-slot.discovered:active{transform:scale(0.96);}
+.dex-slot.possessed{background:var(--poss-bg);border:1.5px solid var(--poss-border);cursor:pointer;}
+.dex-slot.possessed:active{transform:scale(0.96);}
+.dex-slot.active{border-width:2.5px;}
+
+.slot-img{width:100%;aspect-ratio:1;display:flex;align-items:center;justify-content:center;overflow:hidden;}
+.dex-slot.unknown .slot-img{background:var(--unknown-bg);}
+.dex-slot.discovered .slot-img{background:var(--parchment2);}
+.dex-slot.possessed .slot-img{background:#d8e8c0;}
+.slot-img img{width:100%;height:100%;object-fit:cover;display:block;}
+.slot-img .q{font-family:'Cinzel',serif;font-size:1.8rem;color:var(--unknown);font-weight:700;}
+.slot-img .no-img-icon{opacity:0.22;}
+.slot-img .no-img-icon svg{width:30px;height:30px;}
+
+.slot-footer{padding:4px 6px;text-align:center;border-top:1px solid rgba(0,0,0,0.08);}
+.slot-num{font-family:'Cinzel',serif;font-size:0.65rem;display:block;}
+.dex-slot.unknown .slot-num{color:var(--unknown);}
+.dex-slot.discovered .slot-num{color:var(--muted);}
+.dex-slot.possessed .slot-num{color:var(--poss-num);font-weight:700;}
+.slot-name{font-size:0.72rem;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;display:block;}
+.dex-slot.unknown .slot-name{color:var(--unknown);letter-spacing:0.1em;}
+.dex-slot.discovered .slot-name{color:var(--ink);}
+.dex-slot.possessed .slot-name{color:#2a5008;}
+
+.back-btn{
+  display:inline-flex;align-items:center;gap:7px;
+  padding:0.5rem 1rem;background:rgba(255,255,255,0.08);
+  border:1.5px solid var(--border);border-radius:7px;
+  font-family:'Cinzel',serif;font-size:0.78rem;color:#d4b87a;
+  cursor:pointer;margin-bottom:0.9rem;-webkit-tap-highlight-color:transparent;
+}
+.back-btn:active{opacity:0.7;}
+
+.card{background:var(--parchment);border:2px solid var(--border);border-radius:12px;overflow:hidden;animation:fadeIn 0.3s ease;}
+@keyframes fadeIn{from{opacity:0;transform:translateY(8px);}to{opacity:1;transform:translateY(0);}}
+
+.card-header{background:var(--accent);padding:0.9rem 1.2rem;display:flex;align-items:center;justify-content:space-between;gap:0.8rem;}
+.header-left .mon-id{font-family:'Cinzel',serif;font-size:0.75rem;color:rgba(255,255,255,0.6);letter-spacing:0.12em;}
+.header-left .mon-name{font-family:'Cinzel',serif;font-size:1.4rem;font-weight:700;color:#fff;letter-spacing:0.03em;line-height:1.2;}
+.header-right{display:flex;flex-direction:column;align-items:flex-end;gap:8px;flex-shrink:0;}
+.mon-type{font-family:'Cinzel',serif;font-size:0.68rem;color:rgba(255,255,255,0.9);background:rgba(255,255,255,0.15);padding:3px 10px;border-radius:20px;border:1px solid rgba(255,255,255,0.3);letter-spacing:0.07em;white-space:nowrap;}
+.possessed-toggle{display:flex;align-items:center;gap:7px;cursor:pointer;user-select:none;-webkit-tap-highlight-color:transparent;}
+.possessed-toggle input[type=checkbox]{width:17px;height:17px;accent-color:#6a9040;cursor:pointer;flex-shrink:0;}
+.possessed-toggle span{font-family:'Cinzel',serif;font-size:0.68rem;color:rgba(255,255,255,0.85);letter-spacing:0.05em;}
+
+.card-body{display:grid;grid-template-columns:175px 1fr;min-height:200px;}
+.card-img{background:var(--parchment2);border-right:1.5px solid var(--border);display:flex;align-items:center;justify-content:center;padding:0.9rem;overflow:hidden;}
+.card-img img{max-width:100%;max-height:165px;object-fit:contain;display:block;}
+.card-img .no-img{font-family:'Cinzel',serif;font-size:2.5rem;color:var(--unknown);font-weight:700;}
+
+.card-info{padding:1rem 1.1rem;display:flex;flex-direction:column;gap:0.7rem;}
+.stats-row{display:flex;gap:0.9rem;flex-wrap:wrap;}
+.stat{display:flex;flex-direction:column;gap:2px;}
+.stat-label{font-size:0.67rem;color:var(--muted);text-transform:uppercase;letter-spacing:0.1em;font-family:'Cinzel',serif;}
+.stat-value{font-size:0.95rem;font-weight:600;color:var(--ink);}
+.divider{height:1px;background:var(--parchment2);}
+.description{font-size:1rem;color:#2a1f0e;line-height:1.65;font-style:italic;flex:1;}
+
+.audio-btn{display:inline-flex;align-items:center;gap:7px;padding:0.5rem 1rem;background:var(--accent2);color:#fff;border:none;border-radius:7px;font-family:'Cinzel',serif;font-size:0.75rem;letter-spacing:0.05em;cursor:pointer;-webkit-tap-highlight-color:transparent;align-self:flex-start;}
+.audio-btn:active{opacity:0.8;}
+.audio-btn.speaking{background:#4a7a14;}
+.audio-btn svg{width:13px;height:13px;flex-shrink:0;}
+
+@media(max-width:480px){
+  .title-block h1{font-size:1.9rem;}
+  .card-body{grid-template-columns:1fr;}
+  .card-img{border-right:none;border-bottom:1.5px solid var(--border);max-height:170px;}
+  .dex-grid{grid-template-columns:repeat(auto-fill,minmax(78px,1fr));}
+  .card-header{flex-direction:column;align-items:flex-start;gap:0.6rem;}
+  .header-right{flex-direction:row;align-items:center;flex-wrap:wrap;gap:8px;}
+}
+</style>
+</head>
+<body>
+<div id="app">
+  <div class="title-block">
+    <h1>Pochemythodex</h1>
+    <p class="subtitle">Encyclopédie des créatures mythologiques</p>
+  </div>
+
+  <div class="search-wrap">
+    <svg class="search-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.35-4.35"/></svg>
+    <input type="text" id="searchInput" placeholder="Tapez le nom exact d'une créature..." autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" />
+  </div>
+
+  <div class="notif" id="notif"></div>
+
+  <div id="detailView" style="display:none;">
+    <button class="back-btn" onclick="showDex()">
+      <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M19 12H5M12 5l-7 7 7 7"/></svg>
+      Retour au Pochemythodex
+    </button>
+    <div class="card" id="monsterCard">
+      <div class="card-header">
+        <div class="header-left">
+          <div class="mon-id" id="cardId"></div>
+          <div class="mon-name" id="cardName"></div>
+        </div>
+        <div class="header-right">
+          <div class="mon-type" id="cardType"></div>
+          <label class="possessed-toggle">
+            <input type="checkbox" id="possessedCheck" onchange="togglePossessed()" />
+            <span id="possessedLabel">Possédé</span>
+          </label>
+        </div>
+      </div>
+      <div class="card-body">
+        <div class="card-img" id="cardImgWrap"></div>
+        <div class="card-info">
+          <div class="stats-row" id="cardStats"></div>
+          <div class="divider"></div>
+          <div class="description" id="cardDesc"></div>
+          <button class="audio-btn" id="audioBtn" onclick="speakDescription()">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><path d="M15.54 8.46a5 5 0 0 1 0 7.07"/><path d="M19.07 4.93a10 10 0 0 1 0 14.14"/></svg>
+            Lire la description
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div id="dexView">
+    <div class="counter" id="counter"></div>
+    <div class="legend">
+      <div class="legend-item"><div class="legend-dot unknown"></div>Inconnu</div>
+      <div class="legend-item"><div class="legend-dot discovered"></div>Découvert</div>
+      <div class="legend-item"><div class="legend-dot possessed"></div>Possédé</div>
+    </div>
+    <div class="dex-grid" id="dexGrid"></div>
+  </div>
+</div>
+
+<script>
+// ═══════════════════════════════════════════
+//  IMAGES — remplacez les URLs par vos liens
+// ═══════════════════════════════════════════
+const IMAGES = {
+  salamandre:    "https://i.pinimg.com/236x/c5/97/ec/c597ec06d90cf30eef58d2b4cd078349.jpg",
+  serpent_ardent:"https://ffashionfrenzy.com/cdn/shop/articles/576_blog-image-1792x1024-1731874908_d844990e-4494-4b3b-98e8-ff92a8bca42d.png?v=1743694007&width=1100",
+  dragon:        "https://upload.wikimedia.org/wikipedia/commons/d/d8/Friedrich-Johann-Justin-Bertuch_Mythical-Creature-Dragon_1806.jpg",
+  cheleaune:     "https://medias.artmajeur.com/standard/7383823_tortue-kaki.jpg?v=1739544184",
+  leaukness:     "https://upload.wikimedia.org/wikipedia/commons/thumb/b/b3/Loch_Ness_Monster_Surgeon%27s_photograph.jpg/250px-Loch_Ness_Monster_Surgeon%27s_photograph.jpg",
+  seaubek:       "https://arce.org/wp-content/uploads/files-imported/2019-02/Kom_Ombo%2C_Sobek_0320.jpg",
+  biche_aspro:   "https://cdnb.artstation.com/p/assets/images/images/045/914/715/large/berche-amelie-psycamelie-biche.jpg?1643836659",
+  aigle:         "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcR3Br9DLMtWVb5DM9kLIe4oQVFAEckdKH2Nag&s",
+};
+
+// ═══════════════════════════════════════════
+//  DONNÉES DES CRÉATURES
+// ═══════════════════════════════════════════
+const ALL_MONSTERS = [
+  {id:"#01",num:1,name:"Salamandre",type:"Feu · Minuscule",imageKey:"salamandre",taille:"15 cm",habitat:"???",danger:"★☆☆☆☆",description:"Petit reptile capable de cracher des violentes flammes capable de carboniser une forêt entière. Il ne supporte pas l'eau."},
+  {id:"#02",num:2,name:"Serpent-ardent",type:"Feu · Discret",imageKey:"serpent_ardent",taille:"1m90",habitat:"???",danger:"★★★☆☆",description:"Serpent souple et rapide, si ses flammes vous brûlent vous ressentirez la douleur même des années après."},
+  {id:"#03",num:3,name:"Dragon",type:"Feu · Dragon",imageKey:"dragon",taille:"5 m",habitat:"???",danger:"★★★★★",description:"Une créature si effrayante et puissante, que si vous la croisez, vous êtes certainement déjà mort."},
+  {id:"#04",num:4,name:"Chéleauné",type:"Eau · Lent",imageKey:"cheleaune",taille:"25 cm",habitat:"???",danger:"★☆☆☆☆",description:"Tortue capable de projeter un peu d'eau. On raconte qu'il s'agit d'une femme transformée en tortue par le Marcheur."},
+  {id:"#05",num:5,name:"Leaukness",type:"Eau · Massif",imageKey:"leaukness",taille:"2 m",habitat:"???",danger:"★★★☆☆",description:"Serpent massif capable de gober un enfant en une bouchée. Il crache également de l'eau."},
+  {id:"#06",num:6,name:"Seaubek",type:"Eau · Divin",imageKey:"seaubek",taille:"4m20",habitat:"???",danger:"★★★★★",description:"Grand crocodile marchant sur deux pattes, il est capable d'ôter la vie à l'aide de ses pouvoirs aqueux."},
+  {id:"#07",num:7,name:null},
+  {id:"#08",num:8,name:null},
+  {id:"#09",num:9,name:null},
+  {id:"#10",num:10,name:"Biche d'Aspro",type:"Normal · Rapide",imageKey:"biche_aspro",taille:"1m70",habitat:"Forêt d'Aspro",danger:"★☆☆☆☆",description:"Biche aux bois d'or dotée d'une vitesse extrême. Quand elle commence sa course, nul humain n'est capable de la rattraper."},
+  {id:"#11",num:11,name:"Aigle de Mon-Mavax",type:"Vol · Affamé",imageKey:"aigle",taille:"1m50",habitat:"Montagnes de Mon-Mavax",danger:"★☆☆☆☆",description:"Grand aigle carnivore, serviteur du Marcheur. Il obéira à tous ses ordres et est particulièrement affamé."},
+];
+
+const REAL = ALL_MONSTERS.filter(m => m.name);
+const nameMap = {};
+REAL.forEach(m => { nameMap[m.name.toLowerCase()] = m; });
+
+let discovered = new Set();
+let possessed = new Set();
+try { discovered = new Set(JSON.parse(localStorage.getItem('pmd_disc')||'[]')); } catch(e){}
+try { possessed  = new Set(JSON.parse(localStorage.getItem('pmd_poss')||'[]')); } catch(e){}
+let currentMonster = null;
+
+function save(){
+  try{
+    localStorage.setItem('pmd_disc', JSON.stringify([...discovered]));
+    localStorage.setItem('pmd_poss', JSON.stringify([...possessed]));
+  }catch(e){}
+}
+
+document.getElementById('searchInput').addEventListener('input', function(){
+  const q = this.value.trim().toLowerCase();
+  if(!q){ clearNotif(); return; }
+  const match = nameMap[q];
+  if(match){
+    discovered.add(match.num); save();
+    showNotif('found', `${match.id} — ${match.name} ajouté au Pochemythodex !`);
+    renderDex(); showDetail(match); this.value='';
+  } else {
+    showNotif('notfound', "Aucune créature portant ce nom n'a été recensée dans nos archives.");
+    showDex();
+  }
+});
+
+function showNotif(type, msg){
+  const n = document.getElementById('notif');
+  n.className='notif '+type+' visible'; n.textContent=msg;
+  clearTimeout(n._t); n._t=setTimeout(()=>n.classList.remove('visible'),3800);
+}
+function clearNotif(){ document.getElementById('notif').classList.remove('visible'); }
+
+function showDex(){
+  document.getElementById('detailView').style.display='none';
+  document.getElementById('dexView').style.display='block';
+  stopSpeech(); renderDex();
+}
+
+function showDetail(m){
+  currentMonster=m;
+  document.getElementById('dexView').style.display='none';
+  document.getElementById('detailView').style.display='block';
+  document.getElementById('cardId').textContent=m.id;
+  document.getElementById('cardName').textContent=m.name;
+  document.getElementById('cardType').textContent=m.type;
+  document.getElementById('cardDesc').textContent=m.description;
+  const chk=document.getElementById('possessedCheck');
+  chk.checked=possessed.has(m.num);
+  document.getElementById('possessedLabel').textContent=chk.checked?'Possédé ✓':'Possédé';
+  const imgSrc=IMAGES[m.imageKey]||'';
+  const imgWrap=document.getElementById('cardImgWrap');
+  imgWrap.innerHTML=imgSrc
+    ?`<img src="${imgSrc}" alt="${m.name}" onerror="this.outerHTML='<div class=\\'no-img\\'>?</div>'" />`
+    :`<div class="no-img">?</div>`;
+  document.getElementById('cardStats').innerHTML=`
+    <div class="stat"><div class="stat-label">Taille</div><div class="stat-value">${m.taille}</div></div>
+    <div class="stat"><div class="stat-label">Habitat</div><div class="stat-value">${m.habitat}</div></div>
+    <div class="stat"><div class="stat-label">Danger</div><div class="stat-value">${m.danger}</div></div>`;
+  stopSpeech();
+}
+
+function togglePossessed(){
+  if(!currentMonster) return;
+  const chk=document.getElementById('possessedCheck');
+  if(chk.checked) possessed.add(currentMonster.num); else possessed.delete(currentMonster.num);
+  document.getElementById('possessedLabel').textContent=chk.checked?'Possédé ✓':'Possédé';
+  save(); renderDex();
+}
+
+function renderDex(){
+  const grid=document.getElementById('dexGrid');
+  document.getElementById('counter').textContent=`${discovered.size} / ${REAL.length} créatures découvertes`;
+  grid.innerHTML='';
+  ALL_MONSTERS.forEach(m=>{
+    const isDisc=m.name&&discovered.has(m.num);
+    const isPoss=m.name&&possessed.has(m.num);
+    const stateClass=(!m.name||!isDisc)?'unknown':isPoss?'possessed':'discovered';
+    const slot=document.createElement('div');
+    slot.className=`dex-slot ${stateClass}${currentMonster&&m.num===currentMonster.num?' active':''}`;
+    if(isDisc&&m.name){
+      const imgSrc=IMAGES[m.imageKey]||'';
+      const imgHtml=imgSrc
+        ?`<img src="${imgSrc}" alt="${m.name}" onerror="this.parentNode.innerHTML='<div class=\\'no-img-icon\\'><svg viewBox=\\'0 0 24 24\\' fill=\\'none\\' stroke=\\'currentColor\\' stroke-width=\\'1.5\\'><circle cx=\\'12\\' cy=\\'9\\' r=\\'4\\'/><path d=\\'M4 20c0-3.5 3.6-6 8-6s8 2.5 8 6\\'/></svg></div>'" />`
+        :`<div class="no-img-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><circle cx="12" cy="9" r="4"/><path d="M4 20c0-3.5 3.6-6 8-6s8 2.5 8 6"/></svg></div>`;
+      slot.innerHTML=`<div class="slot-img">${imgHtml}</div><div class="slot-footer"><span class="slot-num">${m.id}${isPoss?' ✓':''}</span><span class="slot-name" title="${m.name}">${m.name}</span></div>`;
+      slot.onclick=()=>showDetail(m);
+    } else {
+      slot.innerHTML=`<div class="slot-img"><div class="q">?</div></div><div class="slot-footer"><span class="slot-num">${m.id}</span><span class="slot-name">???</span></div>`;
+    }
+    grid.appendChild(slot);
+  });
+}
+
+function speakDescription(){
+  if(!currentMonster) return;
+  const btn=document.getElementById('audioBtn');
+  if(window.speechSynthesis.speaking){stopSpeech();return;}
+  const u=new SpeechSynthesisUtterance(currentMonster.description);
+  u.lang='fr-FR';u.rate=0.92;u.pitch=1.05;
+  u.onstart=()=>{btn.classList.add('speaking');btn.innerHTML=`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" width="13" height="13"><rect x="6" y="4" width="4" height="16"/><rect x="14" y="4" width="4" height="16"/></svg> Arrêter`;};
+  u.onend=u.onerror=()=>resetAudioBtn();
+  window.speechSynthesis.speak(u);
+}
+function stopSpeech(){window.speechSynthesis.cancel();resetAudioBtn();}
+function resetAudioBtn(){
+  const btn=document.getElementById('audioBtn');
+  if(btn){btn.classList.remove('speaking');btn.innerHTML=`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" width="13" height="13"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><path d="M15.54 8.46a5 5 0 0 1 0 7.07"/><path d="M19.07 4.93a10 10 0 0 1 0 14.14"/></svg> Lire la description`;}
+}
+
+if('serviceWorker' in navigator){
+  window.addEventListener('load',()=>navigator.serviceWorker.register('sw.js').catch(()=>{}));
+}
+
+renderDex();
+</script>
+</body>
+</html>
